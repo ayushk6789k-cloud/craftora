@@ -284,7 +284,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin_or_service() FROM PUBLIC, anon, authe
               </div>
 
               <div className="text-xs space-y-1 font-mono text-[11px] bg-white/70 p-2.5 rounded-xl border border-black/5">
-                <div>Project URL: <strong>{dbStatus.url || 'https://grixqtjyajwrnrahkbyp.supabase.co'}</strong></div>
+                <div>Project URL: <strong>{dbStatus.url || supabaseConfigDetails.url}</strong></div>
                 <div>VITE_SUPABASE_ANON_KEY: {dbStatus.hasKey ? 'Configured' : 'Missing (Required for Browser Auth)'}</div>
                 <div>SUPABASE_SERVICE_ROLE_KEY: {dbStatus.hasServiceRoleKey ? 'Configured' : 'Missing (Required for Server Admin)'}</div>
                 {dbStatus.error && (
@@ -309,7 +309,7 @@ REVOKE EXECUTE ON FUNCTION public.is_admin_or_service() FROM PUBLIC, anon, authe
                   <div>
                     <p className="font-semibold text-[#29231F]">Verify Your Supabase Project Host</p>
                     <p className="text-[11px] text-[#29231F]/70">
-                      Ensure your Supabase project at <code className="bg-neutral-100 px-1 py-0.5 rounded">https://grixqtjyajwrnrahkbyp.supabase.co</code> is active and not paused or misspelled in the project dashboard.
+                      Ensure your Supabase project at <code className="bg-neutral-100 px-1 py-0.5 rounded">{dbStatus.url || supabaseConfigDetails.url}</code> is active and not paused or misspelled in the project dashboard.
                     </p>
                   </div>
                 </div>

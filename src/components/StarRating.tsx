@@ -14,6 +14,8 @@ export const StarRating: React.FC<StarRatingProps> = ({
   showText = true,
   size = 'sm',
 }) => {
+  const safeRating =
+    typeof rating === 'number' && Number.isFinite(rating) ? Math.max(0, Math.min(5, rating)) : 0;
   const iconSize = size === 'sm' ? 14 : size === 'md' ? 16 : 20;
 
   return (
@@ -24,7 +26,7 @@ export const StarRating: React.FC<StarRatingProps> = ({
             key={star}
             size={iconSize}
             className={`${
-              star <= Math.round(rating)
+              star <= Math.round(safeRating)
                 ? 'fill-[#B77948] text-[#B77948]'
                 : 'text-[#D9B99B]'
             }`}
@@ -33,7 +35,7 @@ export const StarRating: React.FC<StarRatingProps> = ({
       </div>
       {showText && (
         <span className="text-xs font-medium text-[#29231F]/75">
-          {rating.toFixed(1)} {count !== undefined && `(${count})`}
+          {safeRating.toFixed(1)} {count !== undefined && `(${count})`}
         </span>
       )}
     </div>

@@ -6,6 +6,8 @@ import { useWishlist } from '../contexts/WishlistContext';
 import { useCart } from '../contexts/CartContext';
 import { apiRequest } from '../services/api';
 import { printOrderReceipt } from '../utils/receiptPrinter';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 interface AccountPageProps {
   initialTab?: 'orders' | 'wishlist' | 'profile' | 'apply';
@@ -349,19 +351,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   className="bg-white rounded-2xl border border-[#D9B99B]/40 p-4 flex flex-col justify-between shadow-2xs"
                 >
                   <div className="flex gap-4">
-                    <img
-                      src={p.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=200'}
+                    <SafeImage
+                      src={getProductImage(p)}
+                      fallbackSrc={DEFAULT_IMAGES.product}
                       alt={p.name}
                       className="w-20 h-20 rounded-xl object-cover bg-[#FAF7F2]"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.fallbackApplied) {
-                          target.dataset.fallbackApplied = 'true';
-                          target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=200';
-                        }
-                      }}
                     />
                     <div className="flex-1 min-w-0">
                       <span className="text-[10px] font-semibold text-[#7A4B35] uppercase">

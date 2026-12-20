@@ -40,6 +40,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({
     'Glass Beads',
   ];
 
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
+
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
+
   const fetchProducts = async () => {
     setLoading(true);
     try {
@@ -47,7 +55,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       if (search) queryParams.append('search', search);
       if (selectedCategory) queryParams.append('category_id', selectedCategory);
       if (selectedMaterial) queryParams.append('material', selectedMaterial);
-      if (maxPrice) queryParams.append('max_price', (maxPrice * 100).toString());
+      if (maxPrice && maxPrice < 3000) queryParams.append('max_price', maxPrice.toString());
       if (sortBy) queryParams.append('sort', sortBy);
       if (inStockOnly) queryParams.append('in_stock', 'true');
 

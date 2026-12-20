@@ -5,6 +5,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatPaise } from '../types';
 import { apiRequest } from '../services/api';
 import { RazorpayModal } from '../components/RazorpayModal';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 interface CheckoutPageProps {
   initialCoupon?: string;
@@ -462,22 +464,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               {items.map((item) => (
                 <div key={item.id} className="pt-2 first:pt-0 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={
-                        item.product?.images?.[0]?.image_url ||
-                        'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=100'
-                      }
+                    <SafeImage
+                      src={getProductImage(item.product)}
+                      fallbackSrc={DEFAULT_IMAGES.product}
                       alt={item.product?.name}
                       className="w-10 h-10 rounded-lg object-cover bg-[#FAF7F2] shrink-0"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.fallbackApplied) {
-                          target.dataset.fallbackApplied = 'true';
-                          target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=100';
-                        }
-                      }}
                     />
                     <div className="min-w-0">
                       <p className="font-semibold text-[#29231F] truncate">{item.product?.name}</p>

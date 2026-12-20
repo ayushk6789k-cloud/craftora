@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createExpressApp } from '../server/app';
+import { createExpressApp } from './app';
 
 const app = createExpressApp();
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { WishlistProvider } from './contexts/WishlistContext';
@@ -25,92 +25,318 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { Product } from './types';
+import { apiRequest } from './services/api';
 import { ShieldAlert, Store, Lock, ArrowRight } from 'lucide-react';
 
-function MainApp() {
-  const { user, isLoading } = useAuth();
+interface ParsedLocation {
+  route: string;
+  productId: string | null;
+  artisanId: string | null;
+  orderId: string | null;
+  category: string;
+  search: string;
+}
 
-  // Navigation State
-  const [currentRoute, setCurrentRoute] = useState<string>('home');
+const KNOWN_STATIC_ROUTES: Record<string, string> = {
+  '': 'home',
+  '/': 'home',
+  '/home': 'home',
+  '/shop': 'shop',
+  '/categories': 'categories',
+  '/artisans': 'artisans',
+  '/cart': 'cart',
+  '/checkout': 'checkout',
+  '/account': 'account',
+  '/seller': 'seller',
+  '/management': 'management',
+  '/admin': 'admin',
+  '/about': 'about',
+  '/login': 'login',
+  '/register': 'register',
+  '/forgot-password': 'forgot-password',
+  '/reset-password': 'reset-password',
+  '/order-success': 'order-success',
+};
+
+function getAppBasePath(): string {
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  return base === '' ? '' : base;
+}
+
+function parseCurrentLocation(): ParsedLocation {
+  const base = getAppBasePath();
+  let pathname = window.location.pathname || '/';
+  if (base && pathname.startsWith(base)) {
+    pathname = pathname.slice(base.length) || '/';
+  }
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(window.location.search);
+  const hash = window.location.hash || '';
+
+  // Hash recovery links from Supabase Auth
+  if (hash.includes('reset-password') || hash.includes('type=recovery')) {
+    return { route: 'reset-password', productId: null, artisanId: null, orderId: null, category: '', search: '' };
+  }
+  if (hash === '#login') {
+    return { route: 'login', productId: null, artisanId: null, orderId: null, category: '', search: '' };
+  }
+  if (hash === '#register') {
+    return { route: 'register', productId: null, artisanId: null, orderId: null, category: '', search: '' };
+  }
+  if (hash === '#forgot-password') {
+    return { route: 'forgot-password', productId: null, artisanId: null, orderId: null, category: '', search: '' };
+  }
+
+  const productMatch = cleanPath.match(/^\/products?\/([^/]+)$/);
+  if (productMatch) {
+    return {
+      route: 'product-detail',
+      productId: decodeURIComponent(productMatch[1]),
+      artisanId: null,
+      orderId: null,
+      category: '',
+      search: '',
+    };
+  }
+
+  const artisanMatch = cleanPath.match(/^\/artisans?\/([^/]+)$/);
+  if (artisanMatch) {
+    return {
+      route: 'artisan-detail',
+      productId: null,
+      artisanId: decodeURIComponent(artisanMatch[1]),
+      orderId: null,
+      category: '',
+      search: '',
+    };
+  }
+
+  const orderMatch = cleanPath.match(/^\/order-success\/([^/]+)$/);
+  if (orderMatch) {
+    return {
+      route: 'order-success',
+      productId: null,
+      artisanId: null,
+      orderId: decodeURIComponent(orderMatch[1]),
+      category: '',
+      search: '',
+    };
+  }
+
+  const mapped = KNOWN_STATIC_ROUTES[cleanPath] || 'home';
+  return {
+    route: mapped,
+    productId: null,
+    artisanId: null,
+    orderId: null,
+    category: params.get('category') || params.get('category_id') || '',
+    search: params.get('search') || '',
+  };
+}
+
+function buildUrlForRoute(route: string, query?: string): string {
+  const base = getAppBasePath();
+  const cleanRoute = route.startsWith('/') ? route.slice(1) : route;
+  const path = cleanRoute === '' || cleanRoute === 'home' ? '/' : `/${cleanRoute}`;
+  const fullPath = `${base}${path}`;
+  return query ? `${fullPath}?${query}` : fullPath;
+}
+
+function MainApp() {
+  const { user } = useAuth();
+
+  // Initialize state directly from URL so direct links and page refreshes work seamlessly
+  const initialLoc = parseCurrentLocation();
+  const [currentRoute, setCurrentRoute] = useState<string>(initialLoc.route);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedArtisanId, setSelectedArtisanId] = useState<string | null>(null);
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(initialLoc.productId);
+  const [loadingRouteProduct, setLoadingRouteProduct] = useState<boolean>(
+    Boolean(initialLoc.route === 'product-detail' && initialLoc.productId)
+  );
+  const [selectedArtisanId, setSelectedArtisanId] = useState<string | null>(initialLoc.artisanId);
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>(initialLoc.category);
+  const [searchQuery, setSearchQuery] = useState<string>(initialLoc.search);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState<boolean>(false);
 
   // Checkout State
   const [checkoutCoupon, setCheckoutCoupon] = useState<string | undefined>();
-  const [lastCompletedOrder, setLastCompletedOrder] = useState<{ id: string; orderNumber: string } | null>(null);
+  const [lastCompletedOrder, setLastCompletedOrder] = useState<{ id: string; orderNumber: string } | null>(() => {
+    if (initialLoc.orderId) {
+      return { id: initialLoc.orderId, orderNumber: initialLoc.orderId };
+    }
+    try {
+      const saved = sessionStorage.getItem('craftora_last_order');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
 
-  // Detect recovery tokens or hash navigation on load
+  const pushUrl = useCallback((routePath: string, query?: string, replace = false) => {
+    const nextUrl = buildUrlForRoute(routePath, query);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      if (replace) {
+        window.history.replaceState({}, '', nextUrl);
+      } else {
+        window.history.pushState({}, '', nextUrl);
+      }
+    }
+  }, []);
+
+  // Hydrate product when visiting /products/:id directly or refreshing
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-      if (hash.includes('reset-password') || hash.includes('type=recovery')) {
-        setCurrentRoute('reset-password');
-      } else if (hash === '#login') {
-        setCurrentRoute('login');
-      } else if (hash === '#register') {
-        setCurrentRoute('register');
-      } else if (hash === '#forgot-password') {
-        setCurrentRoute('forgot-password');
+    if (currentRoute !== 'product-detail' || !selectedProductId) return;
+    if (selectedProduct && (selectedProduct.id === selectedProductId || selectedProduct.slug === selectedProductId)) {
+      setLoadingRouteProduct(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingRouteProduct(true);
+    apiRequest(`/products/${encodeURIComponent(selectedProductId)}`)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success && res.data?.product) {
+          setSelectedProduct(res.data.product);
+        } else {
+          setSelectedProduct(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRouteProduct(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentRoute, selectedProductId, selectedProduct]);
+
+  // Listen to browser Back/Forward and hash auth recovery changes
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const loc = parseCurrentLocation();
+      setCurrentRoute(loc.route);
+      if (loc.productId) {
+        setSelectedProductId(loc.productId);
+      }
+      if (loc.artisanId) {
+        setSelectedArtisanId(loc.artisanId);
+      }
+      if (loc.orderId) {
+        setLastCompletedOrder((prev) => prev || { id: loc.orderId!, orderNumber: loc.orderId! });
+      }
+      if (loc.route === 'shop') {
+        setSelectedCategoryFilter(loc.category);
+        setSearchQuery(loc.search);
       }
     };
 
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
 
-  // Scroll to top on navigation
-  const navigateTo = (route: string) => {
-    setCurrentRoute(route);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const navigateTo = useCallback(
+    (rawRoute: string) => {
+      // Handle routes with inline query strings like "shop?search=clay"
+      const [baseRoute, queryPart] = rawRoute.split('?');
+      const cleanRoute = baseRoute.replace(/^\/+/, '') || 'home';
 
-  const handleSelectProduct = (product: Product) => {
-    setSelectedProduct(product);
-    navigateTo('product-detail');
-  };
+      if (cleanRoute === 'shop') {
+        const params = new URLSearchParams(queryPart || '');
+        const nextCat = params.get('category') || params.get('category_id') || '';
+        const nextSearch = params.get('search') || '';
+        setSelectedCategoryFilter(nextCat);
+        setSearchQuery(nextSearch);
+        setCurrentRoute('shop');
+        pushUrl('shop', queryPart || undefined);
+      } else {
+        setCurrentRoute(cleanRoute);
+        pushUrl(cleanRoute, queryPart || undefined);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
-  const handleSelectArtisan = (artisanId: string) => {
-    setSelectedArtisanId(artisanId);
-    navigateTo('artisan-detail');
-  };
+  const handleSelectProduct = useCallback(
+    (product: Product) => {
+      setSelectedProduct(product);
+      setSelectedProductId(product.id);
+      setCurrentRoute('product-detail');
+      pushUrl(`products/${encodeURIComponent(product.id)}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
-  const handleSelectCategory = (catId: string) => {
-    setSelectedCategoryFilter(catId);
-    navigateTo('shop');
-  };
+  const handleSelectArtisan = useCallback(
+    (artisanId: string) => {
+      setSelectedArtisanId(artisanId);
+      setCurrentRoute('artisan-detail');
+      pushUrl(`artisans/${encodeURIComponent(artisanId)}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
-  const handleSearchSubmit = (query: string) => {
-    setSearchQuery(query);
-    navigateTo('shop');
-  };
+  const handleSelectCategory = useCallback(
+    (catId: string) => {
+      setSelectedCategoryFilter(catId);
+      setSearchQuery('');
+      setCurrentRoute('shop');
+      pushUrl('shop', `category=${encodeURIComponent(catId)}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
-  const handleProceedToCheckout = (coupon?: string) => {
-    setCheckoutCoupon(coupon);
-    setIsCartDrawerOpen(false);
-    navigateTo('checkout');
-  };
+  const handleSearchSubmit = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      setSelectedCategoryFilter('');
+      setCurrentRoute('shop');
+      pushUrl('shop', query ? `search=${encodeURIComponent(query)}` : undefined);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
-  const handleOrderSuccess = (orderId: string, orderNumber: string) => {
-    setLastCompletedOrder({ id: orderId, orderNumber });
-    navigateTo('order-success');
-  };
+  const handleProceedToCheckout = useCallback(
+    (coupon?: string) => {
+      setCheckoutCoupon(coupon);
+      setIsCartDrawerOpen(false);
+      navigateTo('checkout');
+    },
+    [navigateTo]
+  );
+
+  const handleOrderSuccess = useCallback(
+    (orderId: string, orderNumber: string) => {
+      const data = { id: orderId, orderNumber };
+      setLastCompletedOrder(data);
+      try {
+        sessionStorage.setItem('craftora_last_order', JSON.stringify(data));
+      } catch {
+        // ignore storage errors
+      }
+      setCurrentRoute('order-success');
+      pushUrl(`order-success/${encodeURIComponent(orderId)}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushUrl]
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#29231F] selection:bg-[#7A4B35]/20 selection:text-[#7A4B35]">
       {/* Top Navigation */}
       <Navbar
         currentRoute={currentRoute}
-        onNavigate={(route) => {
-          if (route === 'shop') {
-            setSelectedCategoryFilter('');
-            setSearchQuery('');
-          }
-          navigateTo(route);
-        }}
+        onNavigate={(route) => navigateTo(route)}
         onOpenCart={() => setIsCartDrawerOpen(true)}
         onSearch={handleSearchSubmit}
       />
@@ -153,13 +379,39 @@ function MainApp() {
           />
         )}
 
-        {currentRoute === 'product-detail' && selectedProduct && (
-          <ProductDetailPage
-            product={selectedProduct}
-            onBack={() => navigateTo('shop')}
-            onSelectArtisan={handleSelectArtisan}
-            onCheckoutDirect={() => navigateTo('checkout')}
-          />
+        {currentRoute === 'product-detail' && (
+          loadingRouteProduct ? (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <div className="lg:col-span-7 aspect-square rounded-3xl bg-neutral-200/70 animate-pulse" />
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="h-8 bg-neutral-200/70 rounded-xl w-3/4 animate-pulse" />
+                  <div className="h-12 bg-neutral-200/70 rounded-xl w-1/2 animate-pulse" />
+                  <div className="h-32 bg-neutral-200/70 rounded-2xl animate-pulse" />
+                </div>
+              </div>
+            </div>
+          ) : selectedProduct ? (
+            <ProductDetailPage
+              product={selectedProduct}
+              onBack={() => navigateTo('shop')}
+              onSelectArtisan={handleSelectArtisan}
+              onCheckoutDirect={() => navigateTo('checkout')}
+            />
+          ) : (
+            <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+              <h1 className="font-display text-2xl font-bold text-[#29231F]">Product Not Found</h1>
+              <p className="text-sm text-[#29231F]/70">
+                This handcrafted item may have moved or sold out. Explore our active catalog below.
+              </p>
+              <button
+                onClick={() => navigateTo('shop')}
+                className="bg-[#7A4B35] hover:bg-[#B77948] text-white px-6 py-3 rounded-xl text-xs font-bold transition cursor-pointer"
+              >
+                Browse All Products
+              </button>
+            </div>
+          )
         )}
 
         {currentRoute === 'cart' && (
@@ -177,13 +429,28 @@ function MainApp() {
           />
         )}
 
-        {currentRoute === 'order-success' && lastCompletedOrder && (
-          <OrderSuccessPage
-            orderId={lastCompletedOrder.id}
-            orderNumber={lastCompletedOrder.orderNumber}
-            onNavigateToAccount={() => navigateTo('account')}
-            onContinueShopping={() => navigateTo('shop')}
-          />
+        {currentRoute === 'order-success' && (
+          lastCompletedOrder ? (
+            <OrderSuccessPage
+              orderId={lastCompletedOrder.id}
+              orderNumber={lastCompletedOrder.orderNumber}
+              onNavigateToAccount={() => navigateTo('account')}
+              onContinueShopping={() => navigateTo('shop')}
+            />
+          ) : (
+            <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+              <h1 className="font-display text-2xl font-bold text-[#29231F]">No Recent Order Found</h1>
+              <p className="text-sm text-[#29231F]/70">
+                Check your account orders to view past receipts and delivery updates.
+              </p>
+              <button
+                onClick={() => navigateTo('account')}
+                className="bg-[#7A4B35] hover:bg-[#B77948] text-white px-6 py-3 rounded-xl text-xs font-bold transition cursor-pointer"
+              >
+                View My Orders
+              </button>
+            </div>
+          )
         )}
 
         {/* Customer Profile & Orders Portal */}

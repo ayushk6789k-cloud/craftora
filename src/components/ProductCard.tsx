@@ -4,6 +4,8 @@ import { Product, formatPaise } from '../types';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { StarRating } from './StarRating';
+import { SafeImage } from './SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 interface ProductCardProps {
   product: Product;
@@ -16,14 +18,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
   const [isAdded, setIsAdded] = useState(false);
 
   const isLiked = isInWishlist(product.id);
-  const primaryImage =
-    product.images && product.images.length > 0
-      ? product.images.find((img) => img.is_primary)?.image_url || product.images[0].image_url
-      : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
+  const primaryImage = getProductImage(product);
+  const basePrice = Number(product.base_price) || 0;
+  const sellingPrice = Number(product.selling_price) || 0;
 
   const discountPercent =
-    product.base_price > product.selling_price
-      ? Math.round(((product.base_price - product.selling_price) / product.base_price) * 100)
+    basePrice > sellingPrice && basePrice > 0
+      ? Math.round(((basePrice - sellingPrice) / basePrice) * 100)
       : 0;
 
   const handleAddToCart = async (e: React.MouseEvent) => {
@@ -49,19 +50,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
     >
       {/* Image Container */}
       <div className="relative aspect-square w-full overflow-hidden bg-[#FAF7F2]">
-        <img
+        <SafeImage
           src={primaryImage}
+          fallbackSrc={DEFAULT_IMAGES.product}
           alt={product.name}
           className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            const target = e.currentTarget;
-            if (!target.dataset.fallbackApplied) {
-              target.dataset.fallbackApplied = 'true';
-              target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
-            }
-          }}
         />
 
         {/* Badges */}
@@ -152,9 +145,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
             <span className="text-base font-bold text-[#29231F]">
               {formatPaise(product.selling_price)}
             </span>
-            {product.base_price > product.selling_price && (
+            {basePrice > sellingPrice && (
               <span className="text-xs text-[#29231F]/45 line-through">
-                {formatPaise(product.base_price)}
+                {formatPaise(basePrice)}
               </span>
             )}
           </div>

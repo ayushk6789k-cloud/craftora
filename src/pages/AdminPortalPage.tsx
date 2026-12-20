@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { Product, formatPaise } from '../types';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 export const AdminPortalPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'stock' | 'stores' | 'users'>('stock');
@@ -309,20 +311,18 @@ export const AdminPortalPage: React.FC = () => {
                 {products.map((prod) => {
                   const isEditing = editingProductId === prod.id;
                   const isLow = prod.stock_quantity <= (prod.low_stock_threshold || 5);
-                  const thumb =
-                    prod.images?.[0]?.image_url ||
-                    'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=100';
+                  const thumb = getProductImage(prod);
 
                   return (
                     <tr key={prod.id} className="hover:bg-[#FAF7F2]/60 transition">
                       {/* Product Thumbnail & Name */}
                       <td className="py-4">
                         <div className="flex items-center gap-3">
-                          <img
+                          <SafeImage
                             src={thumb}
+                            fallbackSrc={DEFAULT_IMAGES.product}
                             alt={prod.name}
                             className="w-12 h-12 rounded-xl object-cover bg-[#FAF7F2] border border-[#D9B99B]/30 shrink-0"
-                            referrerPolicy="no-referrer"
                           />
                           <div className="min-w-0">
                             <p className="font-bold text-xs text-[#29231F] truncate max-w-xs">{prod.name}</p>
@@ -467,11 +467,11 @@ export const AdminPortalPage: React.FC = () => {
                 className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#D9B99B]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs"
               >
                 <div className="flex items-center gap-4">
-                  <img
+                  <SafeImage
                     src={st.logo_url}
+                    fallbackSrc={DEFAULT_IMAGES.avatar}
                     alt={st.store_name}
                     className="w-12 h-12 rounded-xl object-cover border border-[#D9B99B] bg-white"
-                    referrerPolicy="no-referrer"
                   />
                   <div>
                     <div className="flex items-center gap-2">

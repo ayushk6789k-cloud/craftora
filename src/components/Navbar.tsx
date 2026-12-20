@@ -18,6 +18,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
+import { SafeImage } from './SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 
 interface NavbarProps {
   currentRoute: string;
@@ -42,9 +44,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      onNavigate(`shop?search=${encodeURIComponent(searchQuery.trim())}`);
-      onSearch?.(searchQuery.trim());
+    const query = searchQuery.trim();
+    if (query) {
+      if (onSearch) {
+        onSearch(query);
+      } else {
+        onNavigate(`shop?search=${encodeURIComponent(query)}`);
+      }
+      setMobileMenuOpen(false);
     }
   };
 
@@ -221,9 +228,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="flex items-center gap-1.5 p-1.5 pl-2 rounded-full bg-white border border-[#D9B99B]/40 hover:border-[#7A4B35] text-[#29231F] transition cursor-pointer"
                 >
                   {user.avatar_url ? (
-                    <img
+                    <SafeImage
                       src={user.avatar_url}
+                      fallbackSrc={DEFAULT_IMAGES.avatar}
                       alt={user.full_name}
+                      priority
                       className="h-6 w-6 rounded-full object-cover"
                     />
                   ) : (

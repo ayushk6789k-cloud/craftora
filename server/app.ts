@@ -1,11 +1,12 @@
 import dotenv from 'dotenv';
-dotenv.config({ override: true });
+dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 
 import { authMiddleware } from './middleware/auth';
 import { checkDatabaseConnection } from './db/supabaseService';
+import { db } from './db/store';
 import authRouter from './routes/auth';
 import productsRouter from './routes/products';
 import categoriesRouter from './routes/categories';
@@ -41,6 +42,21 @@ export function createExpressApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/categories', categoriesRouter);
+  app.get('/api/stores', (req, res) => {
+    const stores = db.seller_stores.filter((s) => s.is_active);
+    res.json({ success: true, data: { stores } });
+  });
+  app.get('/api/stores/:idOrSlug', (req, res) => {
+    const { idOrSlug } = req.params;
+    const store = db.seller_stores.find((s) => s.id === idOrSlug || s.slug === idOrSlug);
+    if (!store) {
+      return res.status(404).json({ success: false, error: 'Artisan studio not found' });
+    }
+    const products = db.getEnrichedProducts(
+      db.products.filter((p) => p.seller_id === store.id && p.status === 'active')
+    );
+    return res.json({ success: true, data: { store, products } });
+  });
   app.use('/api/cart', cartRouter);
   app.use('/api/wishlist', wishlistRouter);
   app.use('/api/orders', ordersRouter);

@@ -15,6 +15,8 @@ import {
 import { Product, SellerOrder, formatPaise } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 export const SellerDashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -366,8 +368,9 @@ export const SellerDashboardPage: React.FC = () => {
                 className="bg-white rounded-3xl border border-[#D9B99B]/40 p-5 flex flex-col justify-between space-y-4 shadow-xs"
               >
                 <div className="flex gap-4">
-                  <img
-                    src={p.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=200'}
+                  <SafeImage
+                    src={getProductImage(p)}
+                    fallbackSrc={DEFAULT_IMAGES.product}
                     alt={p.name}
                     className="w-20 h-20 rounded-2xl object-cover bg-[#FAF7F2] shrink-0"
                   />

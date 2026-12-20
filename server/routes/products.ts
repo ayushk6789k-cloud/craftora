@@ -11,11 +11,13 @@ router.get('/', (req, res) => {
   try {
     const {
       category,
+      category_id,
       search,
       min_price,
       max_price,
       material,
       seller_id,
+      in_stock,
       sort = 'newest',
       page = '1',
       limit = '12',
@@ -23,12 +25,20 @@ router.get('/', (req, res) => {
 
     let items = db.products.filter((p) => p.status === 'active');
 
-    // Category filter
-    if (category) {
-      const cat = db.categories.find((c) => c.slug === category || c.id === category);
+    // Category filter (accepts slug or id via category or category_id)
+    const categoryFilter = category_id || category;
+    if (categoryFilter) {
+      const cat = db.categories.find((c) => c.slug === categoryFilter || c.id === categoryFilter);
       if (cat) {
         items = items.filter((p) => p.category_id === cat.id);
+      } else {
+        items = items.filter((p) => p.category_id === categoryFilter);
       }
+    }
+
+    // In-stock filter
+    if (in_stock === 'true') {
+      items = items.filter((p) => p.stock_quantity > 0);
     }
 
     // Seller filter

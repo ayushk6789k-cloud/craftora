@@ -138,32 +138,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     let isMounted = true;
 
-    // 1. Initial session restoration using getSession() (Requirement 4)
-    supabase.auth.getSession().then(async ({ data: { session: initialSession }, error }) => {
-      if (!isMounted) return;
+    // 1. Initial session restoration using getSession() with safety timeout
+    const sessionTimeout = setTimeout(() => {
+      if (isMounted) setIsLoading(false);
+    }, 4500);
 
-      if (error) {
-        console.error('Error fetching Supabase session via getSession():', error.message);
-        setAuthError(error.message);
-        setIsLoading(false);
-        return;
-      }
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: initialSession }, error }) => {
+        clearTimeout(sessionTimeout);
+        if (!isMounted) return;
 
-      if (initialSession && initialSession.user) {
-        setSession(initialSession);
-        setToken(initialSession.access_token);
-        localStorage.setItem('craftora_token', initialSession.access_token);
-        // Requirement 5: Read the actual user's profile from public.profiles
-        await fetchUserProfile(initialSession.user.id, initialSession.access_token);
-        if (isMounted) setIsLoading(false);
-      } else {
-        localStorage.removeItem('craftora_token');
-        setToken(null);
-        setUser(null);
-        setSellerStore(null);
-        setIsLoading(false);
-      }
-    });
+        if (error) {
+          console.error('Error fetching Supabase session via getSession():', error.message);
+          setAuthError(error.message);
+          setIsLoading(false);
+          return;
+        }
+
+        if (initialSession && initialSession.user) {
+          setSession(initialSession);
+          setToken(initialSession.access_token);
+          localStorage.setItem('craftora_token', initialSession.access_token);
+          // Requirement 5: Read the actual user's profile from public.profiles
+          await fetchUserProfile(initialSession.user.id, initialSession.access_token);
+          if (isMounted) setIsLoading(false);
+        } else {
+          localStorage.removeItem('craftora_token');
+          setToken(null);
+          setUser(null);
+          setSellerStore(null);
+          setIsLoading(false);
+        }
+      })
+      .catch((err) => {
+        clearTimeout(sessionTimeout);
+        console.warn('Supabase session check unreachable:', err?.message || err);
+        if (isMounted) {
+          setAuthError('Authentication server is currently unreachable.');
+          setIsLoading(false);
+        }
+      });
 
     // 2. Auth State Subscription using onAuthStateChange() (Requirement 4)
     const {

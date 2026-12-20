@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, ArrowRight, MapPin, Sparkles } from 'lucide-react';
 import { SellerStore } from '../types';
 import { apiRequest } from '../services/api';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 
 interface ArtisansPageProps {
   onSelectArtisan: (artisanId: string) => void;
@@ -15,15 +17,20 @@ export const ArtisansPage: React.FC<ArtisansPageProps> = ({ onSelectArtisan, onN
   useEffect(() => {
     const fetchArtisans = async () => {
       try {
-        const res = await apiRequest('/products');
-        if (res.success && res.data?.products) {
-          const map = new Map<string, SellerStore>();
-          for (const p of res.data.products) {
-            if (p.seller && !map.has(p.seller.id)) {
-              map.set(p.seller.id, p.seller);
+        const res = await apiRequest('/stores');
+        if (res.success && Array.isArray(res.data?.stores) && res.data.stores.length > 0) {
+          setArtisans(res.data.stores);
+        } else {
+          const prodRes = await apiRequest('/products');
+          if (prodRes.success && prodRes.data?.products) {
+            const map = new Map<string, SellerStore>();
+            for (const p of prodRes.data.products) {
+              if (p.seller && !map.has(p.seller.id)) {
+                map.set(p.seller.id, p.seller);
+              }
             }
+            setArtisans(Array.from(map.values()));
           }
-          setArtisans(Array.from(map.values()));
         }
       } catch (e) {
         console.error(e);
@@ -66,19 +73,11 @@ export const ArtisansPage: React.FC<ArtisansPageProps> = ({ onSelectArtisan, onN
             >
               {/* Banner */}
               <div className="h-40 w-full overflow-hidden relative bg-[#FAF7F2]">
-                <img
+                <SafeImage
                   src={artisan.banner_url}
+                  fallbackSrc={DEFAULT_IMAGES.banner}
                   alt={artisan.store_name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.dataset.fallbackApplied) {
-                      target.dataset.fallbackApplied = 'true';
-                      target.src = 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&auto=format&fit=crop&q=80';
-                    }
-                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
               </div>
@@ -88,19 +87,11 @@ export const ArtisansPage: React.FC<ArtisansPageProps> = ({ onSelectArtisan, onN
                 <div>
                   {/* Logo */}
                   <div className="-mt-12 mb-3 relative inline-block">
-                    <img
+                    <SafeImage
                       src={artisan.logo_url}
+                      fallbackSrc={DEFAULT_IMAGES.avatar}
                       alt={artisan.store_name}
                       className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.fallbackApplied) {
-                          target.dataset.fallbackApplied = 'true';
-                          target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80';
-                        }
-                      }}
                     />
                   </div>
 

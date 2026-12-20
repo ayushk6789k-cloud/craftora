@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config({ override: true });
+dotenv.config();
 import { createClient } from '@supabase/supabase-js';
 
 const rawUrl = (

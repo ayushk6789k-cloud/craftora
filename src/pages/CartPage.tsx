@@ -3,6 +3,8 @@ import { Trash2, Plus, Minus, ArrowRight, Tag, ShieldCheck, Truck, ShoppingBag }
 import { useCart } from '../contexts/CartContext';
 import { formatPaise } from '../types';
 import { apiRequest } from '../services/api';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 interface CartPageProps {
   onProceedToCheckout: (appliedCoupon?: string) => void;
@@ -91,25 +93,15 @@ export const CartPage: React.FC<CartPageProps> = ({ onProceedToCheckout, onExplo
           <div className="bg-white rounded-3xl border border-[#D9B99B]/30 divide-y divide-[#D9B99B]/20 p-6 shadow-xs">
             {items.map((item) => {
               const prod = item.product;
-              const img =
-                prod?.images?.[0]?.image_url ||
-                'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&auto=format&fit=crop&q=80';
+              const img = getProductImage(prod);
 
               return (
                 <div key={item.id} className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row gap-5">
-                  <img
+                  <SafeImage
                     src={img}
+                    fallbackSrc={DEFAULT_IMAGES.product}
                     alt={prod?.name}
                     className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-[#D9B99B]/30 bg-[#FAF7F2] shrink-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.dataset.fallbackApplied) {
-                        target.dataset.fallbackApplied = 'true';
-                        target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&auto=format&fit=crop&q=80';
-                      }
-                    }}
                   />
 
                   <div className="flex-1 flex flex-col justify-between">

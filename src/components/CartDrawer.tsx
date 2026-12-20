@@ -2,6 +2,8 @@ import React from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
 import { formatPaise } from '../types';
+import { SafeImage } from './SafeImage';
+import { DEFAULT_IMAGES, getProductImage } from '../utils/images';
 
 interface CartDrawerProps {
   isOpen?: boolean;
@@ -122,26 +124,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             ) : (
               items.map((item) => {
                 const prod = item.product;
-                const img =
-                  prod?.images?.[0]?.image_url ||
-                  'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&auto=format&fit=crop&q=80';
+                const img = getProductImage(prod);
 
                 return (
                   <div key={item.id} className="py-4 flex gap-4">
                     {/* Thumbnail */}
-                    <img
+                    <SafeImage
                       src={img}
+                      fallbackSrc={DEFAULT_IMAGES.product}
                       alt={prod?.name || 'Product'}
                       className="w-20 h-20 rounded-xl object-cover border border-[#D9B99B]/30 bg-[#FAF7F2]"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.fallbackApplied) {
-                          target.dataset.fallbackApplied = 'true';
-                          target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&auto=format&fit=crop&q=80';
-                        }
-                      }}
                     />
 
                     {/* Details */}

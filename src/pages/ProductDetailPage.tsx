@@ -20,6 +20,8 @@ import { useWishlist } from '../contexts/WishlistContext';
 import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 import { StarRating } from '../components/StarRating';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -50,31 +52,42 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const isLiked = isInWishlist(product.id);
 
+  // Sync product when navigating between products
+  useEffect(() => {
+    setProduct(initialProduct);
+    setActiveImageIndex(0);
+    setQuantity(1);
+  }, [initialProduct]);
+
   // Fetch full product details and reviews
   useEffect(() => {
+    let active = true;
     const fetchDetails = async () => {
       try {
-        const res = await apiRequest(`/products/${product.id}`);
-        if (res.success && res.data) {
+        const res = await apiRequest(`/products/${encodeURIComponent(initialProduct.id)}`);
+        if (!active) return;
+        if (res.success && res.data?.product) {
           setProduct(res.data.product);
-          setReviews(res.data.reviews || []);
+          setReviews(Array.isArray(res.data.reviews) ? res.data.reviews : []);
         }
       } catch (e) {
         console.error(e);
       }
     };
     fetchDetails();
-  }, [product.id]);
+    return () => {
+      active = false;
+    };
+  }, [initialProduct.id]);
 
   const images =
     product.images && product.images.length > 0
       ? product.images
       : [
           {
-            id: '1',
+            id: 'default',
             product_id: product.id,
-            image_url:
-              'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80',
+            image_url: DEFAULT_IMAGES.product,
             is_primary: true,
             display_order: 1,
           },
@@ -158,19 +171,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       : 'border-neutral-200 hover:border-neutral-300'
                   }`}
                 >
-                  <img
+                  <SafeImage
                     src={img.image_url}
+                    fallbackSrc={DEFAULT_IMAGES.product}
                     alt={product.name}
                     className="w-full h-full object-cover"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.dataset.fallbackApplied) {
-                        target.dataset.fallbackApplied = 'true';
-                        target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
-                      }
-                    }}
                   />
                 </button>
               ))}
@@ -179,18 +184,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Main Large Image */}
           <div className="flex-1 rounded-3xl overflow-hidden border border-[#D9B99B]/30 bg-[#FAF7F2] aspect-square relative shadow-xs">
-            <img
-              src={images[activeImageIndex]?.image_url || images[0].image_url}
+            <SafeImage
+              src={images[activeImageIndex]?.image_url || images[0]?.image_url}
+              fallbackSrc={DEFAULT_IMAGES.product}
               alt={product.name}
+              priority
               className="w-full h-full object-cover object-center"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.dataset.fallbackApplied) {
-                  target.dataset.fallbackApplied = 'true';
-                  target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80';
-                }
-              }}
             />
             {discountPercent > 0 && (
               <span className="absolute top-4 left-4 bg-[#B77948] text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
@@ -218,8 +217,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 onClick={() => onSelectArtisan(product.seller!.id)}
                 className="flex items-center gap-3 p-3 rounded-2xl bg-[#FAF7F2] border border-[#D9B99B]/40 hover:border-[#7A4B35] transition cursor-pointer"
               >
-                <img
+                <SafeImage
                   src={product.seller.logo_url}
+                  fallbackSrc={DEFAULT_IMAGES.avatar}
                   alt={product.seller.store_name}
                   className="w-10 h-10 rounded-xl object-cover border border-[#D9B99B]"
                 />

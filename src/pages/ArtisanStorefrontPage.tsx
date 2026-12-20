@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, ShieldCheck, MapPin, Instagram, Sparkles } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, MapPin, Instagram } from 'lucide-react';
 import { SellerStore, Product } from '../types';
 import { apiRequest } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 
 interface ArtisanStorefrontPageProps {
   artisanId: string;
@@ -23,19 +25,19 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
     const fetchArtisanData = async () => {
       setLoading(true);
       try {
-        const res = await apiRequest(`/products?limit=50`);
-        if (res.success && res.data?.products) {
-          const matchingProds = res.data.products.filter(
-            (p: Product) => p.seller_id === artisanId || p.seller?.id === artisanId
-          );
-          setProducts(matchingProds);
+        const res = await apiRequest(`/stores/${encodeURIComponent(artisanId)}`);
+        if (res.success && res.data?.store) {
+          setStore(res.data.store);
+          setProducts(res.data.products || []);
+          return;
+        }
 
-          if (matchingProds.length > 0 && matchingProds[0].seller) {
+        const prodRes = await apiRequest(`/products?seller_id=${encodeURIComponent(artisanId)}&limit=50`);
+        if (prodRes.success && prodRes.data?.products) {
+          const matchingProds: Product[] = prodRes.data.products;
+          setProducts(matchingProds);
+          if (matchingProds[0]?.seller) {
             setStore(matchingProds[0].seller);
-          } else {
-            // Check seller stores directly
-            const adminRes = await apiRequest('/seller/dashboard');
-            if (adminRes.data?.store) setStore(adminRes.data.store);
           }
         }
       } catch (e) {
@@ -51,22 +53,12 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
     <div className="space-y-8 pb-16">
       {/* Banner */}
       <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-[#FAF7F2] border-b border-[#D9B99B]/30">
-        <img
-          src={
-            store?.banner_url ||
-            'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80'
-          }
+        <SafeImage
+          src={store?.banner_url}
+          fallbackSrc={DEFAULT_IMAGES.banner}
           alt={store?.store_name || 'Artisan Studio'}
+          priority
           className="w-full h-full object-cover"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            const target = e.currentTarget;
-            if (!target.dataset.fallbackApplied) {
-              target.dataset.fallbackApplied = 'true';
-              target.src = 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80';
-            }
-          }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
@@ -84,22 +76,12 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="-mt-20 relative z-10 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 pb-8 border-b border-[#D9B99B]/30">
           <div className="flex items-end gap-5">
-            <img
-              src={
-                store?.logo_url ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80'
-              }
-              alt={store?.store_name}
+            <SafeImage
+              src={store?.logo_url}
+              fallbackSrc={DEFAULT_IMAGES.avatar}
+              alt={store?.store_name || 'Artisan Studio'}
+              priority
               className="w-28 h-28 rounded-3xl object-cover border-4 border-white shadow-xl bg-white"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.dataset.fallbackApplied) {
-                  target.dataset.fallbackApplied = 'true';
-                  target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
-                }
-              }}
             />
             <div className="space-y-1">
               <div className="flex items-center gap-2">

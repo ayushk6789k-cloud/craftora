@@ -187,23 +187,29 @@ export interface MarketingCampaign {
 
 // Helpers for currency formatting
 export function formatPaise(paise: number): string {
-  if (isNaN(paise) || paise === null || paise === undefined) return '₹0.00';
-  const rupees = (paise / 100).toFixed(2);
+  const numeric = typeof paise === 'number' ? paise : Number(paise);
+  if (!Number.isFinite(numeric)) return '₹0.00';
+  const rupees = (numeric / 100).toFixed(2);
   // Indian currency commas formatting
   const parts = rupees.split('.');
-  let integerPart = parts[0];
+  const integerPart = parts[0];
   const decimalPart = parts[1];
 
-  let lastThree = integerPart.substring(integerPart.length - 3);
-  const otherNumbers = integerPart.substring(0, integerPart.length - 3);
+  const isNeg = integerPart.startsWith('-');
+  const absInt = isNeg ? integerPart.slice(1) : integerPart;
+
+  let lastThree = absInt.substring(absInt.length - 3);
+  const otherNumbers = absInt.substring(0, absInt.length - 3);
   if (otherNumbers !== '') {
     lastThree = ',' + lastThree;
   }
   const formattedInteger = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree;
 
-  return `₹${formattedInteger}.${decimalPart}`;
+  return `${isNeg ? '-' : ''}₹${formattedInteger}.${decimalPart}`;
 }
 
 export function paiseToRupees(paise: number): number {
-  return Math.round(paise / 100);
+  const numeric = typeof paise === 'number' ? paise : Number(paise);
+  if (!Number.isFinite(numeric)) return 0;
+  return Math.round(numeric / 100);
 }

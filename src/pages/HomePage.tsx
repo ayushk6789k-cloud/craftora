@@ -13,6 +13,8 @@ import {
 import { Product, Category, SellerStore } from '../types';
 import { apiRequest } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 import { fallbackStores } from '../data/fallbackCatalog';
 
 interface HomePageProps {
@@ -132,9 +134,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="relative mx-auto max-w-md lg:max-w-none">
                 {/* Main Hero Image */}
                 <div className="rounded-3xl overflow-hidden shadow-2xl border-4 border-white aspect-4/5 relative">
-                  <img
-                    src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=80"
+                  <SafeImage
+                    src={DEFAULT_IMAGES.hero}
+                    fallbackSrc={DEFAULT_IMAGES.product}
                     alt="Artisan crafting handmade jewelry"
+                    priority
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
@@ -235,19 +239,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="group bg-white rounded-2xl overflow-hidden border border-[#D9B99B]/30 hover:shadow-md transition-all duration-300 cursor-pointer flex flex-col"
             >
               <div className="aspect-square w-full overflow-hidden bg-[#FAF7F2]">
-                <img
+                <SafeImage
                   src={cat.image_url}
+                  fallbackSrc={DEFAULT_IMAGES.category}
                   alt={cat.name}
                   className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.dataset.fallbackApplied) {
-                      target.dataset.fallbackApplied = 'true';
-                      target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
-                    }
-                  }}
                 />
               </div>
               <div className="p-3.5 text-center flex-1 flex flex-col justify-center bg-white">
@@ -325,19 +321,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className="bg-white rounded-3xl overflow-hidden border border-[#D9B99B]/40 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col group"
               >
                 <div className="h-36 w-full overflow-hidden relative">
-                  <img
-                    src={artisan.banner_url || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&auto=format&fit=crop&q=80'}
+                  <SafeImage
+                    src={artisan.banner_url}
+                    fallbackSrc={DEFAULT_IMAGES.banner}
                     alt={artisan.store_name}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.dataset.fallbackApplied) {
-                        target.dataset.fallbackApplied = 'true';
-                        target.src = 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&auto=format&fit=crop&q=80';
-                      }
-                    }}
                   />
                   <div className="absolute inset-0 bg-black/20" />
                 </div>
@@ -346,19 +334,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div>
                     {/* Logo Avatar */}
                     <div className="-mt-10 mb-3 relative inline-block">
-                      <img
-                        src={artisan.logo_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80'}
+                      <SafeImage
+                        src={artisan.logo_url}
+                        fallbackSrc={DEFAULT_IMAGES.avatar}
                         alt={artisan.store_name}
                         className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          if (!target.dataset.fallbackApplied) {
-                            target.dataset.fallbackApplied = 'true';
-                            target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80';
-                          }
-                        }}
                       />
                     </div>
 

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Category } from '../types';
 import { apiRequest } from '../services/api';
+import { SafeImage } from '../components/SafeImage';
+import { DEFAULT_IMAGES } from '../utils/images';
 
 interface CategoriesPageProps {
   onSelectCategory: (categoryId: string) => void;
@@ -56,19 +58,11 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
               className="group bg-white rounded-3xl overflow-hidden border border-[#D9B99B]/40 hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col"
             >
               <div className="aspect-16/10 w-full overflow-hidden bg-[#FAF7F2] relative">
-                <img
+                <SafeImage
                   src={cat.image_url}
+                  fallbackSrc={DEFAULT_IMAGES.category}
                   alt={cat.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.dataset.fallbackApplied) {
-                      target.dataset.fallbackApplied = 'true';
-                      target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
-                    }
-                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 text-white">

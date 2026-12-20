@@ -571,8 +571,8 @@ class MarketplaceDataStore {
     this.reviews = [
       {
         id: 'rev-001',
-        product_id: 'p1111111-1111-1111-1111-111111111101',
-        user_id: 'u1111111-1111-1111-1111-111111111105',
+        product_id: '22222222-2222-4222-8222-222222222201',
+        user_id: 'ba3f040c-6ab5-4f1b-8acb-92e8af5494be',
         order_id: 'ord-seed-001',
         user_name: 'Priya Patel',
         rating: 5,
@@ -584,8 +584,8 @@ class MarketplaceDataStore {
       },
       {
         id: 'rev-002',
-        product_id: 'p1111111-1111-1111-1111-111111111103',
-        user_id: 'u1111111-1111-1111-1111-111111111105',
+        product_id: '22222222-2222-4222-8222-222222222203',
+        user_id: 'ba3f040c-6ab5-4f1b-8acb-92e8af5494be',
         order_id: 'ord-seed-001',
         user_name: 'Priya Patel',
         rating: 5,
